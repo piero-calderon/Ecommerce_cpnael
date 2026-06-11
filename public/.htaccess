@@ -1,0 +1,41 @@
+# ══════════════════════════════════════════════════════════════════
+#  Integridad Democrática — Tienda (Next.js static export en cPanel)
+#  Este archivo se copia automáticamente a out/ y debe quedar en
+#  public_html/ junto al index.html.
+# ══════════════════════════════════════════════════════════════════
+
+# Forzar HTTPS (recomendado; el dominio ya tiene certificado SSL).
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Página de inicio por defecto.
+DirectoryIndex index.html
+
+# ── Fallback de productos creados DESPUÉS del build ──
+# Si la URL /productos/<slug>/ no tiene HTML pre-generado, se sirve
+# (internamente, sin cambiar la URL del navegador) el shell __fallback__,
+# que resuelve el slug real desde la URL y carga los datos desde la API.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^productos/[^/]+/?$ /productos/__fallback__/index.html [L]
+
+# ── Página 404 para cualquier otra ruta inexistente ──
+ErrorDocument 404 /404.html
+
+# ── Cabeceras de caché para assets estáticos de Next ──
+<IfModule mod_headers.c>
+    # Los chunks de /_next/ llevan hash en el nombre: cachear agresivamente.
+    <FilesMatch "\.(js|css|woff2|woff|ttf|svg|webp|png|jpg|jpeg|gif|ico)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+    # El HTML no debe cachearse para reflejar cambios al re-desplegar.
+    <FilesMatch "\.html$">
+        Header set Cache-Control "public, max-age=0, must-revalidate"
+    </FilesMatch>
+</IfModule>
+
+# ── Compresión GZIP ──
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml
+</IfModule>
